@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>看診進度查詢</title>
+  <meta name="description" content="先選擇診所，再輸入身分證末四碼查詢看診進度（示範用靜態頁面）" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🧾</text></svg>">
+  <style>
+    :root{
+      --bg:#0b1020;--fg:#e5e7eb;--muted:#9aa3b2;--card:#0f172a;--border:#1f2937;
+      --accent:#60a5fa;--ok:#34d399;--warn:#fbbf24;--err:#f87171;--radius:14px;
+    }
+    *,*::before,*::after{box-sizing:border-box}
+    html,body{margin:0;padding:0}
+    body{
+      font-family:ui-sans-serif,system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",Segoe UI,Roboto,Arial;
+      background:var(--bg);color:var(--fg);line-height:1.6;
+    }
+    header{
+      position:sticky;top:0;z-index:10;
+      background:rgba(11,16,32,.7);backdrop-filter:saturate(180%) blur(10px);
+      border-bottom:1px solid var(--border);
+    }
+    .container{max-width:860px;margin:0 auto;padding:18px 16px}
+    .nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:800}
+    .logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#8b5cf6)}
+    main{padding:18px 0}
+    .card{
+      background:var(--card);border:1px solid var(--border);border-radius:var(--radius);
+      box-shadow:0 10px 24px rgba(0,0,0,.25);
+    }
+    .hero{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start}
+    .hero h1{margin:0 0 8px;font-size:clamp(22px,4vw,34px)}
+    .hero p{margin:0;color:var(--muted)}
+    form{padding:18px}
+    label{display:block;font-weight:700;margin:10px 0 6px}
+    input,select,button{
+      width:100%;padding:12px;border-radius:12px;border:1px solid var(--border);
+      background:#0c1328;color:var(--fg);font-size:16px;
+    }
+    button{
+      border:0;background:var(--accent);color:#041226;font-weight:800;cursor:pointer;
+      min-height:44px;
+    }
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .hint{
+      margin-top:12px;padding:12px;border-radius:12px;background:#111a33;border:1px dashed #223057;
+      color:var(--muted);font-size:14px;
+    }
+    .danger{border-left:4px solid var(--err);padding:12px 14px;background:#28050b55;border-radius:12px}
+    dialog{
+      border:1px solid var(--border);border-radius:16px;background:var(--card);color:var(--fg);
+      max-width:560px;width:calc(100% - 24px);
+    }
+    dialog::backdrop{background:rgba(0,0,0,.5)}
+    .resultBox{padding:14px;border-radius:12px;border-left:4px solid var(--ok);background:#05281555}
+    .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+    .btn-ghost{
+      background:transparent;border:1px solid var(--border);color:var(--fg);
+    }
+    .pill{
+      display:inline-block;padding:4px 10px;border-radius:999px;background:#e8fff1;color:#0f6b3b;font-weight:800;
+    }
+    footer{padding:18px;color:var(--muted);border-top:1px solid var(--border);text-align:center}
+    @media (max-width:900px){
+      .hero{grid-template-columns:1fr}
+      .row{grid-template-columns:1fr}
+      .actions button{width:100%}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <div class="brand"><span class="logo" aria-hidden="true"></span><span>看診進度查詢（示範）</span></div>
+    <div class="muted" style="color:var(--muted)">先選診所 → 輸入末四碼 → 查詢目前叫號</div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="hero">
+    <div>
+      <h1>查詢目前看診到幾號</h1>
+      <!-- <p>此為示範用靜態頁面：不會連到真實院所叫號系統；你可依診所/末四碼顯示不同結果，之後若要串接真實進度，工程端再改成 API 查詢即可。</p>
+      <div class="hint">
+        你可以把這頁放在 GitHub Pages，讓 LINE 圖文選單「看診進度」直接開這頁；診所很多時，也可再加「縣市/區域」篩選。
+      </div> -->
+    </div>
+
+    <div class="card">
+      <form id="qForm" novalidate>
+        <label for="clinic">選擇診所</label>
+        <select id="clinic" required>
+          <option value="" selected disabled>— 請選擇 —</option>
+          <option value="祐雙診所">祐雙診所</option>
+          <option value="愛鄰診所">愛鄰診所</option>
+          <option value="徐醫師診所">徐醫師診所</option>
+          <option value="鍾兆智婦產科診所">鍾兆智婦產科診所</option>
+          <option value="施耳鼻喉科診所">施耳鼻喉科診所</option>
+          <option value="大愛眼科診所">大愛眼科診所</option>
+          <option value="魏之明小兒科診所">魏之明小兒科診所</option>
+          <option value="日新診所">日新診所</option>
+          <option value="祐生復健科診所">祐生復健科診所</option>
+          <option value="焉醫師診所">焉醫師診所</option>
+        </select>
+
+        <label for="nid">身分證末四碼</label>
+        <input id="nid" inputmode="numeric" pattern="\\d{4}" placeholder="請輸入 4 碼數字" maxlength="4" required />
+
+        <div style="margin-top:14px">
+          <button id="submitBtn" type="submit" disabled>查詢看診進度</button>
+        </div>
+
+        <div id="errorBox" class="danger" style="display:none;margin-top:12px"></div>
+
+        <div class="hint" style="margin-top:12px">
+          <span class="pill">小提醒</span>
+          <div style="margin-top:8px">若你不想讓使用者輸入末四碼，也可改成輸入「手機末三碼」或「出生年月日」作為示範欄位。</div>
+        </div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<dialog id="result">
+  <div class="container" style="padding:18px">
+    <div id="resultBox" class="resultBox"></div>
+    <div class="actions">
+      <button id="closeBtn" class="btn-ghost">關閉</button>
+      <button id="reQueryBtn">重新查詢</button>
+    </div>
+  </div>
+</dialog>
+
+<footer>© <span id="year"></span> 醫療群示範頁 · 看診進度查詢</footer>
+
+<script>
+  // === 示範用：固定的「診所目前叫號」資料（你可以自行改成你想要的號碼） ===
+  const CLINIC_NOW = {
+    "祐雙診所": 37,
+    "愛鄰診所": 12,
+    "徐醫師診所": 26,
+    "鍾兆智婦產科診所": 18,
+    "施耳鼻喉科診所": 45,
+    "大愛眼科診所": 9,
+    "魏之明小兒科診所": 33,
+    "日新診所": 21,
+    "祐生復健科診所": 6,
+    "焉醫師診所": 28
+  };
+
+  // （可選）把使用者選的診所記在瀏覽器，方便下次自動帶入
+  const LS_KEY = "selectedClinicForQueue";
+
+  const clinicEl = document.getElementById("clinic");
+  const nidEl = document.getElementById("nid");
+  const submitBtn = document.getElementById("submitBtn");
+  const errorBox = document.getElementById("errorBox");
+
+  const resultDlg = document.getElementById("result");
+  const resultBox = document.getElementById("resultBox");
+  const closeBtn = document.getElementById("closeBtn");
+  const reQueryBtn = document.getElementById("reQueryBtn");
+
+  document.getElementById("year").textContent = new Date().getFullYear();
+
+  function setError(msg){
+    errorBox.textContent = msg;
+    errorBox.style.display = "block";
+  }
+  function clearError(){
+    errorBox.style.display = "none";
+    errorBox.textContent = "";
+  }
+  function canSubmit(){
+    const clinicOk = !!clinicEl.value;
+    const nidOk = /^\d{4}$/.test(nidEl.value.trim());
+    submitBtn.disabled = !(clinicOk && nidOk);
+  }
+
+  // 初始化：如果之前存過選擇，幫他自動選回來
+  (function init(){
+    const saved = localStorage.getItem(LS_KEY);
+    if(saved){
+      for(const opt of clinicEl.options){
+        if(opt.value === saved){
+          clinicEl.value = saved;
+          break;
+        }
+      }
+    }
+    canSubmit();
+  })();
+
+  clinicEl.addEventListener("change", () => {
+    localStorage.setItem(LS_KEY, clinicEl.value);
+    clearError();
+    canSubmit();
+  });
+
+  nidEl.addEventListener("input", () => {
+    // 只留數字，避免輸入非數字
+    nidEl.value = nidEl.value.replace(/\D/g, "").slice(0,4);
+    clearError();
+    canSubmit();
+  });
+
+  document.getElementById("qForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    clearError();
+
+    const clinic = clinicEl.value;
+    const nid = nidEl.value.trim();
+
+    if(!clinic) return setError("請先選擇診所。");
+    if(!/^\d{4}$/.test(nid)) return setError("身分證末四碼請輸入 4 碼數字。");
+
+    // 取出示範的目前叫號；若沒有資料就給一個預設值
+    const nowNo = (clinic in CLINIC_NOW) ? CLINIC_NOW[clinic] : 1;
+
+    // （示範）讓結果看起來更像真實系統：用末四碼生成一個「你的候診號」
+    // 注意：這只是前端演示，正式版應由後端回傳真實號碼。
+    const yourNo = Math.max(nowNo, (parseInt(nid,10) % 60) + 1);
+
+    const msg = `
+      <div style="font-weight:900;font-size:18px;margin-bottom:6px">查詢結果</div>
+      <div style="color:var(--muted);margin-bottom:10px">診所：<span class="pill">${clinic}</span></div>
+      <div style="font-size:16px;margin-bottom:6px">目前看診到：<strong style="font-size:20px">${nowNo} 號</strong></div>
+      <div style="font-size:14px;color:var(--muted)">（示範）你的候診號可能是：<strong>${yourNo} 號</strong></div>
+      <div style="margin-top:10px;color:var(--muted);font-size:13px">提醒：此頁為靜態示範，實際叫號以現場或院所系統為準。</div>
+    `;
+    resultBox.innerHTML = msg;
+    resultDlg.showModal();
+  });
+
+  closeBtn.addEventListener("click", () => resultDlg.close());
+  reQueryBtn.addEventListener("click", () => {
+    resultDlg.close();
+    nidEl.focus();
+  });
+</script>
+</body>
+</html>
